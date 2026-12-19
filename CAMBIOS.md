@@ -46,3 +46,10 @@
 # Quinta revisión: espacio debajo de la tabla
 
 - **El párrafo «Reglas que el programa cuida»** ocupaba unas cinco líneas debajo de la tabla de horarios. Ahora está en un desplegable «Ver reglas que cuida el programa» junto al título de la pestaña 5. Horarios; se abre con un clic.
+
+# Sexta revisión: espacio antes de la tabla
+
+- **Panel «Mover un bloque doble»** (unos 148 píxeles) ahora es un desplegable cerrado. Se abre con un clic y su funcionamiento no cambia.
+- **Aviso «Bloques dobles obligatorios»** pasó al desplegable «Ver reglas que cuida el programa».
+- **Aviso de estado** por defecto ocupa una sola línea.
+- Altura antes de la tabla: de unos 434 a unos 187 píxeles.
