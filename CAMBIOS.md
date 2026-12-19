@@ -12,3 +12,19 @@
 
 ## Pendiente (no modificado)
 - El script de Supabase se carga con `@supabase/supabase-js@2`, sin versión fija. Conviene fijar una versión exacta para que una actualización externa no rompa la aplicación.
+
+# Segunda revisión
+
+## Errores corregidos
+- **Las descargas por docente no revisaban errores.** El PDF de un docente y el ZIP de todos los docentes se generaban aunque hubiera choques, horas bloqueadas o cargas excedidas, lo que contradecía el aviso de la barra roja. Ahora usan la misma validación que las de salones.
+- **La celda de la consejería (lunes, primera hora) aceptaba materias** desde la lógica interna, aunque la interfaz no la muestra. Ahora la rechaza.
+
+## Mejoras
+- **ZIP completo** en la pestaña 5. Horarios: una sola descarga con la carpeta «salones» (HTML y PDF conjunto de los nueve salones) y la carpeta «docentes» (un PDF por docente, numerado).
+- **Disponibilidad del docente** muestra también el horario de 7.º cuando es distinto (por ejemplo, «1. 12:20–12:55 (7.º: 12:00–12:25)»), para no bloquear una hora equivocada.
+
+## Revisado y sin problemas
+- Lógica de sincronización con Supabase (revisiones, conflictos, reintentos). Sin errores encontrados.
+- Script SQL: tabla, políticas RLS y función de guardado con control de revisión. Sin errores encontrados.
+- 400 operaciones aleatorias sobre el horario (mover clases, bloques dobles, candados, deshacer/rehacer, reasignar, arrastrar): sin excepciones y con las cuotas y bloques intactos.
+- Generación automática: el horario resultante cumple todas las reglas en una validación independiente.
