@@ -28,3 +28,12 @@
 - Script SQL: tabla, políticas RLS y función de guardado con control de revisión. Sin errores encontrados.
 - 400 operaciones aleatorias sobre el horario (mover clases, bloques dobles, candados, deshacer/rehacer, reasignar, arrastrar): sin excepciones y con las cuotas y bloques intactos.
 - Generación automática: el horario resultante cumple todas las reglas en una validación independiente.
+
+# Tercera revisión: disponibilidad del docente
+
+- **Rediseño completo** de la sección. Ahora es una tabla con días en columnas y horas en filas, con cada casilla legible: «Disponible» o «No disponible», y debajo el salón donde el docente tiene clase.
+- **Bloqueo rápido**: tocar un día bloquea o libera toda su columna; tocar una hora (1.ª, 2.ª…) bloquea o libera toda su fila. La recreo no se puede bloquear.
+- **Resumen con cifras**: horas bloqueadas, disponibles y advertencia si alguna hora bloqueada ya tiene clase asignada. Incluye leyenda.
+- **Horario de 7.º** se muestra junto a la hora cuando es distinto, en lugar de amontonarlo en la casilla.
+- **Copiar disponibilidad** a otro docente y **Dejar todo disponible**, ambos con confirmación.
+- Las horas bloqueadas con clase asignada se marcan también en la barra de alarma, como antes.
