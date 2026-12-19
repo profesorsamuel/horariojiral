@@ -37,3 +37,8 @@
 - **Horario de 7.º** se muestra junto a la hora cuando es distinto, en lugar de amontonarlo en la casilla.
 - **Copiar disponibilidad** a otro docente y **Dejar todo disponible**, ambos con confirmación.
 - Las horas bloqueadas con clase asignada se marcan también en la barra de alarma, como antes.
+
+# Cuarta revisión: resaltar materias
+
+- **El resaltado no se veía.** La función marcaba las casillas con clases CSS que nunca tuvieron estilo, así que solo cambiaba el contador. Ahora la materia elegida se marca con un borde amarillo y las demás se atenúan.
+- **Panel compacto.** Los botones de materias ocupaban varias filas. Ahora es un selector «Resaltar materia» en la barra de herramientas de la pestaña 5. Horarios, junto al selector de salón, con el contador a su lado.
