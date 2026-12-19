@@ -42,3 +42,7 @@
 
 - **El resaltado no se veía.** La función marcaba las casillas con clases CSS que nunca tuvieron estilo, así que solo cambiaba el contador. Ahora la materia elegida se marca con un borde amarillo y las demás se atenúan.
 - **Panel compacto.** Los botones de materias ocupaban varias filas. Ahora es un selector «Resaltar materia» en la barra de herramientas de la pestaña 5. Horarios, junto al selector de salón, con el contador a su lado.
+
+# Quinta revisión: espacio debajo de la tabla
+
+- **El párrafo «Reglas que el programa cuida»** ocupaba unas cinco líneas debajo de la tabla de horarios. Ahora está en un desplegable «Ver reglas que cuida el programa» junto al título de la pestaña 5. Horarios; se abre con un clic.
