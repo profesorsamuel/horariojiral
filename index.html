@@ -94,7 +94,7 @@ function renderTeachers(){document.getElementById('teacherList').innerHTML=state
 function addTeacher(){let input=document.getElementById('newTeacher'),name=input.value.trim();if(!name)return;if(state.teachers.some(t=>t.name.toLowerCase()===name.toLowerCase()))return alert('Ese docente ya aparece.');state.teachers.push({id:'t'+crypto.randomUUID(),name,full:false,blocked:[]});input.value='';save();renderTeachers()}
 function renameTeacher(id,name){let t=state.teachers.find(x=>x.id===id);if(t&&name.trim())t.name=name.trim();save();renderTeachers()}
 function setFull(id,full){state.teachers.find(t=>t.id===id).full=full;save()}
-function removeTeacher(id){let t=state.teachers.find(x=>x.id===id);if(!confirm(`¿Quitar a ${t.name}? Sus materias quedarán sin profesor.`))return;state.teachers=state.teachers.filter(x=>x.id!==id);Object.keys(state.assign).forEach(k=>{if(state.assign[k]===id)delete state.assign[k]});save();renderTeachers()}
+function removeTeacher(id){let t=state.teachers.find(x=>x.id===id);if(!t)return;if(!confirm(`¿Quitar a ${t.name}? Todas sus materias quedarán sin profesor en los nueve salones; las materias permanecerán en sus casillas.`))return;state.teachers=state.teachers.filter(x=>x.id!==id);Object.keys(state.assign).forEach(k=>{if(state.assign[k]===id)delete state.assign[k]});save();renderTeachers();renderAssignments();}
 function renderAvailability(){let id=document.getElementById('availabilityTeacher').value,t=state.teachers.find(x=>x.id===id),root=document.getElementById('availabilityGrid');if(!t){root.innerHTML='';return}root.innerHTML=DAYS.map((day,d)=>`<div><b>${day}</b>${TIMES.other.map((time,p)=>p===4?'<div class="tiny">Recreo</div>':`<button class="${t.blocked.includes(at(d,p))?'off':''}" onclick="toggleBlocked('${id}',${at(d,p)})">${p+1}. ${time}</button>`).join('')}</div>`).join('')}
 function toggleBlocked(id,i){let t=state.teachers.find(x=>x.id===id);t.blocked=t.blocked.includes(i)?t.blocked.filter(x=>x!==i):[...t.blocked,i];save();renderAvailability()}
 function assignmentLoad(id){return ROOMS.reduce((n,r)=>n+Object.entries(SUBJECTS[grade(r)]).reduce((m,[s,h])=>m+(state.assign[r+'|'+s]===id?h:0),0),0)}
@@ -104,7 +104,46 @@ function sortedTeachers(){return [...state.teachers].sort((a,b)=>({pending:0,pro
 function selectTeacher(id){document.getElementById('focusTeacher').value=id;renderAssignments()}
 function renderTeacherQueue(current){let teachers=sortedTeachers(),pending=teachers.filter(t=>teacherAssignmentCount(t.id)===0),started=teachers.filter(t=>teacherAssignmentCount(t.id)>0),html='';for(let [heading,group] of [['Por organizar',pending],['Ya organizados o en proceso',started]]){if(!group.length)continue;html+=`<div class="queue-heading">${heading} · ${group.length}</div><div class="teacher-queue">${group.map(t=>{let load=assignmentLoad(t.id),status=teacherStatus(t.id);return `<button type="button" class="${status} ${current===t.id?'selected':''}" onclick="selectTeacher('${t.id}')"><b>${esc(t.name)}</b><small>${load} clases · ${status==='pending'?'pendiente':status==='progress'?'en proceso':'con asignaciones'}</small></button>`}).join('')}</div>`}document.getElementById('teacherQueue').innerHTML=html}
 function counselingRooms(id){return ROOMS.filter(r=>state.assign[r+'|Consejería']===id)}
-function setAssignment(room,subject,id){let key=room+'|'+subject,old=state.assign[key];if(id===old)return;if(id&&subject==='Consejería'&&counselingRooms(id).some(r=>r!==room)){alert('Cada profesor puede tener una sola consejería. Este docente ya tiene '+counselingRooms(id).join(', ')+'. También puedes dejarlo sin consejería.');renderAssignments();return}if(id&&assignmentLoad(id)+count(room,subject)>30){alert('Esta asignación llevaría al profesor a más de 30 clases semanales.');renderAssignments();return}if(id){let clashes=[];for(let d=0;d<5;d++)for(let p=0;p<9;p++){if(p===4)continue;let here=subject==='Consejería'?d===0&&p===0:state.schedules[room][at(d,p)]===subject;if(!here)continue;for(let other of ROOMS){if(other===room)continue;let otherSubject=d===0&&p===0?'Consejería':state.schedules[other][at(d,p)];if(otherSubject&&state.assign[other+'|'+otherSubject]===id)clashes.push(`${DAYS[d]} ${TIMES[grade(room)===7?7:'other'][p]}: ${room} y ${other}`)}}if(clashes.length){alert('ASIGNACIÓN NO REALIZADA: el profesor ya tiene clases en otro salón a la misma hora.\n\nConflictos detectados:\n'+[...new Set(clashes)].join('\n')+'\n\nPrimero cambia una de esas clases desde «5. Horarios» o selecciona otro profesor. El sistema conserva el horario para evitar dobles asignaciones.');renderAssignments();return}}if(id)state.assign[key]=id;else delete state.assign[key];save();renderAssignments()}
+// La asignación de una materia y su ubicación en el horario son operaciones distintas.
+// Se permite registrar la asignación aun cuando el horario existente necesite reacomodo.
+function assignmentClashes(room,subject,id){
+  const found=[];
+  for(let d=0;d<5;d++)for(let p=0;p<9;p++){
+    if(p===4)continue;
+    const here=subject==='Consejería'?(d===0&&p===0):state.schedules[room][at(d,p)]===subject;
+    if(!here)continue;
+    for(const other of ROOMS){
+      if(other===room)continue;
+      const otherSubject=d===0&&p===0?'Consejería':state.schedules[other][at(d,p)];
+      if(otherSubject&&state.assign[other+'|'+otherSubject]===id)
+        found.push(`${DAYS[d]} ${TIMES[grade(room)===7?7:'other'][p]}: ${room} y ${other}`);
+    }
+  }
+  return [...new Set(found)];
+}
+function setAssignment(room,subject,id){
+  const key=room+'|'+subject,old=state.assign[key];
+  if(id===old)return;
+  if(id&&!state.teachers.some(t=>t.id===id)){alert('El profesor seleccionado ya no existe.');renderAssignments();return}
+  if(id&&subject==='Consejería'&&counselingRooms(id).some(r=>r!==room)){
+    alert('Cada profesor puede tener una sola consejería.');renderAssignments();return;
+  }
+  const oldHours=old===id?count(room,subject):0;
+  if(id&&assignmentLoad(id)-oldHours+count(room,subject)>30){
+    alert('Esta asignación superaría las 30 clases semanales.');renderAssignments();return;
+  }
+  const clashes=id?assignmentClashes(room,subject,id):[];
+  if(id)state.assign[key]=id;else delete state.assign[key];
+  save();renderAssignments();
+  if(clashes.length){
+    const pending=remainingAssignments().length;
+    const message='La materia quedó asignada, pero el horario actual requiere reorganización.\n\nChoques actuales:\n'+clashes.join('\n')+'\n\n'+
+      (pending?`Todavía faltan ${pending} asignaciones. Complétalas y luego usa «Generar horarios» en 5. Horarios.`:
+       'Ya puedes usar «Generar horarios» en 5. Horarios para buscar una distribución sin choques.')+
+      '\n\nNo se han movido ni borrado clases automáticamente.';
+    alert(message);
+  }
+}
 function toggleTeacherSubject(room,subject){let id=document.getElementById('focusTeacher').value,old=state.assign[room+'|'+subject];if(!id)return;if(old===id){setAssignment(room,subject,'');return}if(old){let name=state.teachers.find(t=>t.id===old)?.name||'otro docente';if(!confirm(`${room} / ${subject} está asignada a ${name}. ¿Pasarla al profesor seleccionado?`))return}setAssignment(room,subject,id)}
 function renderAssignments(){let focus=document.getElementById('focusTeacher'),current=focus.value||'t3';let order=sortedTeachers(),pending=order.filter(t=>teacherAssignmentCount(t.id)===0),started=order.filter(t=>teacherAssignmentCount(t.id)>0);focus.innerHTML=`<optgroup label="Por organizar">${pending.map(t=>`<option value="${t.id}">${esc(t.name)} · 0</option>`).join('')}</optgroup><optgroup label="Ya organizados o en proceso">${started.map(t=>`<option value="${t.id}">${esc(t.name)} · ${assignmentLoad(t.id)}</option>`).join('')}</optgroup>`;if(state.teachers.some(t=>t.id===current))focus.value=current;renderTeacherQueue(focus.value);let t=state.teachers.find(x=>x.id===focus.value);if(!t)return;let load=assignmentLoad(t.id),left=30-load;document.getElementById('focusSummary').innerHTML=`<span class="focus-stats">${load} de 30 clases asignadas a ${esc(t.name)}</span><div class="loadbar"><span class="${load>30?'over':''}" style="width:${Math.min(100,load/30*100)}%"></span></div><b>${left>=0?`${left} disponibles hasta el máximo`:`${-left} sobre el máximo`}</b> · ${'carga según las materias y salones asignados; sin mínimo obligatorio'}. <span class="tiny">Este total incluye todas sus materias y grupos, incluso clases todavía sin ubicar en el horario.</span>`;let total=0,done=0;let html='';for(let g of [7,8,9]){let list=SUBJECTS[g];html+=`<h3>${g}.º grado</h3><div class="scroll"><table><thead><tr><th>Materia</th><th>Clases por salón</th>${'ABC'.split('').map(s=>`<th>${g}.º ${s}</th>`).join('')}</tr></thead><tbody>`;for(let [subject,h] of Object.entries(list)){html+=`<tr><td>${esc(subject)}</td><td>${h}</td>`;for(let letter of 'ABC'){let room=g+letter,assigned=teacher(room,subject);total++;if(assigned)done++;let mine=assigned?.id===t.id;html+=`<td><button class="assign-button ${mine?'mine':assigned?'taken':''}" onclick="toggleTeacherSubject('${room}','${subject}')" title="${mine?'Quitar asignación':'Asignar al profesor seleccionado'}">${mine?'✓ '+esc(t.name):assigned?esc(assigned.name):'+ Asignar'}</button></td>`}html+='</tr>'}html+='</tbody></table></div>'}document.getElementById('teacherSubjectGrid').innerHTML=html;document.getElementById('assignProgress').textContent=`${done} de ${total} asignaciones listas`;renderTeacherOverview(t);renderRemaining(t.id);renderQuickRooms();renderRoomAssignments()}
 function renderTeacherOverview(t){let groups=new Map();for(let room of ROOMS)for(let [subject,hours] of Object.entries(SUBJECTS[grade(room)]))if(state.assign[room+'|'+subject]===t.id){let name=canonicalSubject(subject);if(!groups.has(name))groups.set(name,[]);groups.get(name).push({room,hours})}let list=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es'));document.getElementById('teacherOverview').innerHTML=`<h3>Salones de ${esc(t.name)}</h3>${list.length?`<div class="overview-grid">${list.map(([subject,rooms])=>`<div class="overview-card"><b>${esc(subject)}</b><small>${rooms.reduce((n,r)=>n+r.hours,0)} clases semanales</small><div class="overview-rooms">${rooms.map(r=>`<span>${r.room[0]}.º ${r.room[1]} · ${r.hours}</span>`).join('')}</div></div>`).join('')}</div>`:'<p class="tiny muted">Todavía no tiene materias ni salones asignados.</p>'}`}
